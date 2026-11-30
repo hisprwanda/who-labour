@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/hisprwanda/who-labour/compare/v0.2.1...v0.3.0) (2026-11-30)
+
+
+### Features
+
+* **core:** export the accepted reading values ([#18](https://github.com/hisprwanda/who-labour/issues/18)) ([896b38c](https://github.com/hisprwanda/who-labour/commit/896b38cfd4a5cfd4dca99d84f413d0de0cd95e97))
+
 ## [0.2.1](https://github.com/hisprwanda/who-labour/compare/v0.2.0...v0.2.1) (2026-11-17)
 
 
