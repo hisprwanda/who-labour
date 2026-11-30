@@ -25,3 +25,4 @@ export type {
 } from './rules.js';
 export { buildLabourCareGuide } from './build.js';
 export { WHO_LABOUR_CARE_GUIDE_RULES, resolveLabourCareGuideRules } from './rules.js';
+export { LABOUR_ONSETS } from './values.js';

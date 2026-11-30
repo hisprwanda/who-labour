@@ -44,6 +44,13 @@ export type {
   TimedReading,
   UrineReading,
 } from './types.js';
+export type {
+  CodeValueSpec,
+  NumberValueSpec,
+  ReadingValues,
+  ReadingValueSpec,
+  TextValueSpec,
+} from './values.js';
 export type { NormalizeOptions, NormalizedReadings } from './readings.js';
 export type {
   AmnioticFluidLimits,
@@ -65,6 +72,7 @@ export type {
 export type { SupportiveCareKind } from './supportive.js';
 export type { ScheduledCheck } from './schedule.js';
 export { MS_PER_HOUR, MS_PER_MINUTE, hoursBetween, parseInstant, toIsoString } from './time.js';
+export { READING_VALUES } from './values.js';
 export { normalizeReadings } from './readings.js';
 export {
   classifyAmnioticFluid,

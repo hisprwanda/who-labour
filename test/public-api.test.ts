@@ -7,6 +7,7 @@ import * as partograph from '../src/partograph/index.js';
 const CORE = [
   'MS_PER_HOUR',
   'MS_PER_MINUTE',
+  'READING_VALUES',
   'classifyAmnioticFluid',
   'classifyBloodPressure',
   'classifyCaput',
@@ -40,7 +41,12 @@ const PARTOGRAPH = [
   'resolvePartographRules',
 ];
 
-const LCG = ['WHO_LABOUR_CARE_GUIDE_RULES', 'buildLabourCareGuide', 'resolveLabourCareGuideRules'];
+const LCG = [
+  'LABOUR_ONSETS',
+  'WHO_LABOUR_CARE_GUIDE_RULES',
+  'buildLabourCareGuide',
+  'resolveLabourCareGuideRules',
+];
 
 describe('public API', () => {
   it('exposes exactly the documented values from each entry point', () => {

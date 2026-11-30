@@ -173,6 +173,7 @@ posture, and the posterior and transverse positions.
 | `buildLabourCareGuide(input)`            | builds the guide               |
 | `WHO_LABOUR_CARE_GUIDE_RULES`            | the frozen WHO defaults        |
 | `resolveLabourCareGuideRules(overrides)` | defaults merged with overrides |
+| `LABOUR_ONSETS`                          | the ways labour can start      |
 
 Types: `LabourCareGuideInput`, `LabourCareGuide`, `StartedLabourCareGuide`,
 `NotStartedLabourCareGuide`, `LabourCareGuideStatus`, `LabourCareGuideHeader`, `LabourOnset`,
