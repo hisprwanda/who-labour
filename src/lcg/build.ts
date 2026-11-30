@@ -35,6 +35,7 @@ import {
   type LabourCareCheck,
   type LabourCareGuideRules,
 } from './rules.js';
+import { LABOUR_ONSETS } from './values.js';
 import { centimetreProgress, secondStageProgress, type CervixTimedReading } from './progress.js';
 import type {
   LabourCareGrid,
@@ -171,7 +172,7 @@ function validParity(parity: number | null | undefined): number | null {
 }
 
 function validOnset(onset: unknown): LabourOnset | null {
-  return onset === 'spontaneous' || onset === 'induced' ? onset : null;
+  return LABOUR_ONSETS.find((value) => value === onset) ?? null;
 }
 
 function nullableIso(time: number | null): string | null {

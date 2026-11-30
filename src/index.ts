@@ -4,6 +4,7 @@ export type * from './lcg/index.js';
 export {
   MS_PER_HOUR,
   MS_PER_MINUTE,
+  READING_VALUES,
   classifyAmnioticFluid,
   classifyBloodPressure,
   classifyCaput,
@@ -36,6 +37,7 @@ export {
   resolvePartographRules,
 } from './partograph/index.js';
 export {
+  LABOUR_ONSETS,
   WHO_LABOUR_CARE_GUIDE_RULES,
   buildLabourCareGuide,
   resolveLabourCareGuideRules,

@@ -1,17 +1,21 @@
 import type {
-  AmnioticFluid,
-  DecelerationType,
+  CaputGrade,
+  DipstickGrade,
   DistributiveOmit,
-  FetalPosition,
+  FifthsPalpable,
   Instant,
+  MeconiumGrade,
+  MouldingGrade,
+  ProteinResult,
   Reading,
   ReadingIssue,
   ReadingIssueCode,
   ReadingKind,
-  SupportiveCareAnswer,
   TimedReading,
 } from './types.js';
 import { parseInstant, toIsoString } from './time.js';
+import { READING_VALUES as VALUES } from './values.js';
+import type { CodeValueSpec, NumberValueSpec } from './values.js';
 
 type Fields = Readonly<Partial<Record<string, unknown>>>;
 type Payload = DistributiveOmit<Reading, 'at' | 'id'>;
@@ -29,37 +33,24 @@ export interface NormalizedReadings {
   readonly issues: readonly ReadingIssue[];
 }
 
-const AMNIOTIC_FLUID_STATES: readonly AmnioticFluid[] = [
-  'intact',
-  'ruptured',
-  'clear',
-  'meconium',
-  'blood',
-  'absent',
-];
-
-const SUPPORTIVE_CARE_ANSWERS: readonly SupportiveCareAnswer[] = ['yes', 'no', 'declined'];
-const DECELERATION_TYPES: readonly DecelerationType[] = ['none', 'early', 'late', 'variable'];
-const FETAL_POSITIONS: readonly FetalPosition[] = ['anterior', 'posterior', 'transverse'];
-
 const number =
-  (min: number, max: number): Parse<number> =>
+  <T extends number = number>({ min, max, integer }: NumberValueSpec): Parse<T> =>
   (value) =>
-    typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
-      ? value
-      : null;
-
-const integer =
-  <T extends number>(min: number, max: number): Parse<T> =>
-  (value) =>
-    Number.isInteger(value) && (value as number) >= min && (value as number) <= max
+    typeof value === 'number' &&
+    (integer ? Number.isInteger(value) : Number.isFinite(value)) &&
+    value >= min &&
+    value <= max
       ? (value as T)
       : null;
 
 const oneOf =
-  <T extends string>(values: readonly T[]): Parse<T> =>
+  <T extends string>({ values }: CodeValueSpec<T>): Parse<T> =>
   (value) =>
     values.find((candidate) => candidate === value) ?? null;
+
+const proteinResult: Parse<ProteinResult> = (value) =>
+  VALUES.urine.protein.codes.find((code) => code === value) ??
+  number<DipstickGrade>(VALUES.urine.protein)(value);
 
 const text: Parse<string> = (value) =>
   typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
@@ -70,12 +61,15 @@ function optional<T>(value: unknown, parse: Parse<T>): T | undefined | null {
 
 const PARSERS: { readonly [K in ReadingKind]: (fields: Fields) => PayloadOf<K> | null } = {
   'fetal-heart-rate': ({ beatsPerMinute }) => {
-    const bpm = number(1, 300)(beatsPerMinute);
+    const bpm = number(VALUES['fetal-heart-rate'].beatsPerMinute)(beatsPerMinute);
     return bpm === null ? null : { kind: 'fetal-heart-rate', beatsPerMinute: bpm };
   },
   'amniotic-fluid': ({ state, meconiumGrade }) => {
-    const value = oneOf(AMNIOTIC_FLUID_STATES)(state);
-    const grade = optional(meconiumGrade, integer<1 | 2 | 3>(1, 3));
+    const value = oneOf(VALUES['amniotic-fluid'].state)(state);
+    const grade = optional(
+      meconiumGrade,
+      number<MeconiumGrade>(VALUES['amniotic-fluid'].meconiumGrade),
+    );
     if (value === null || grade === null) return null;
     if (grade === undefined) return { kind: 'amniotic-fluid', state: value };
     return value === 'meconium'
@@ -83,27 +77,27 @@ const PARSERS: { readonly [K in ReadingKind]: (fields: Fields) => PayloadOf<K> |
       : null;
   },
   moulding: ({ grade }) => {
-    const value = integer<0 | 1 | 2 | 3>(0, 3)(grade);
+    const value = number<MouldingGrade>(VALUES.moulding.grade)(grade);
     return value === null ? null : { kind: 'moulding', grade: value };
   },
   cervix: ({ dilatationCm }) => {
-    const value = number(0, 10)(dilatationCm);
+    const value = number(VALUES.cervix.dilatationCm)(dilatationCm);
     return value === null ? null : { kind: 'cervix', dilatationCm: value };
   },
   descent: ({ fifthsPalpable }) => {
-    const value = integer<0 | 1 | 2 | 3 | 4 | 5>(0, 5)(fifthsPalpable);
+    const value = number<FifthsPalpable>(VALUES.descent.fifthsPalpable)(fifthsPalpable);
     return value === null ? null : { kind: 'descent', fifthsPalpable: value };
   },
   contractions: ({ per10Minutes, durationSeconds }) => {
-    const count = integer(0, 10)(per10Minutes);
-    const duration = number(0, 300)(durationSeconds);
+    const count = number(VALUES.contractions.per10Minutes)(per10Minutes);
+    const duration = number(VALUES.contractions.durationSeconds)(durationSeconds);
     return count === null || duration === null
       ? null
       : { kind: 'contractions', per10Minutes: count, durationSeconds: duration };
   },
   oxytocin: ({ unitsPerLitre, dropsPerMinute }) => {
-    const units = number(0, 100)(unitsPerLitre);
-    const drops = number(0, 200)(dropsPerMinute);
+    const units = number(VALUES.oxytocin.unitsPerLitre)(unitsPerLitre);
+    const drops = number(VALUES.oxytocin.dropsPerMinute)(dropsPerMinute);
     return units === null || drops === null
       ? null
       : { kind: 'oxytocin', unitsPerLitre: units, dropsPerMinute: drops };
@@ -122,8 +116,8 @@ const PARSERS: { readonly [K in ReadingKind]: (fields: Fields) => PayloadOf<K> |
   },
   'iv-fluid': ({ name, volumeMl, dropsPerMinute }) => {
     const fluidName = text(name);
-    const volume = optional(volumeMl, number(0, 10_000));
-    const rate = optional(dropsPerMinute, number(0, 200));
+    const volume = optional(volumeMl, number(VALUES['iv-fluid'].volumeMl));
+    const rate = optional(dropsPerMinute, number(VALUES['iv-fluid'].dropsPerMinute));
     if (fluidName === null || volume === null || rate === null) return null;
     return {
       kind: 'iv-fluid',
@@ -133,26 +127,24 @@ const PARSERS: { readonly [K in ReadingKind]: (fields: Fields) => PayloadOf<K> |
     };
   },
   pulse: ({ beatsPerMinute }) => {
-    const bpm = number(1, 300)(beatsPerMinute);
+    const bpm = number(VALUES.pulse.beatsPerMinute)(beatsPerMinute);
     return bpm === null ? null : { kind: 'pulse', beatsPerMinute: bpm };
   },
   'blood-pressure': ({ systolic, diastolic }) => {
-    const high = number(1, 300)(systolic);
-    const low = number(1, 300)(diastolic);
+    const high = number(VALUES['blood-pressure'].systolic)(systolic);
+    const low = number(VALUES['blood-pressure'].diastolic)(diastolic);
     return high === null || low === null || low >= high
       ? null
       : { kind: 'blood-pressure', systolic: high, diastolic: low };
   },
   temperature: ({ celsius }) => {
-    const value = number(25, 45)(celsius);
+    const value = number(VALUES.temperature.celsius)(celsius);
     return value === null ? null : { kind: 'temperature', celsius: value };
   },
   urine: ({ protein, acetone, volumeMl }) => {
-    const proteinGrade = optional(protein, (value) =>
-      value === 'trace' ? 'trace' : integer<0 | 1 | 2 | 3 | 4>(0, 4)(value),
-    );
-    const acetoneGrade = optional(acetone, integer<0 | 1 | 2 | 3 | 4>(0, 4));
-    const volume = optional(volumeMl, number(0, 5_000));
+    const proteinGrade = optional(protein, proteinResult);
+    const acetoneGrade = optional(acetone, number<DipstickGrade>(VALUES.urine.acetone));
+    const volume = optional(volumeMl, number(VALUES.urine.volumeMl));
     if (proteinGrade === null || acetoneGrade === null || volume === null) return null;
     if (proteinGrade === undefined && acetoneGrade === undefined && volume === undefined)
       return null;
@@ -164,31 +156,31 @@ const PARSERS: { readonly [K in ReadingKind]: (fields: Fields) => PayloadOf<K> |
     };
   },
   companion: ({ given }) => {
-    const value = oneOf(SUPPORTIVE_CARE_ANSWERS)(given);
+    const value = oneOf(VALUES.companion.given)(given);
     return value === null ? null : { kind: 'companion', given: value };
   },
   'pain-relief': ({ given }) => {
-    const value = oneOf(SUPPORTIVE_CARE_ANSWERS)(given);
+    const value = oneOf(VALUES['pain-relief'].given)(given);
     return value === null ? null : { kind: 'pain-relief', given: value };
   },
   'oral-fluid': ({ given }) => {
-    const value = oneOf(SUPPORTIVE_CARE_ANSWERS)(given);
+    const value = oneOf(VALUES['oral-fluid'].given)(given);
     return value === null ? null : { kind: 'oral-fluid', given: value };
   },
   posture: ({ position }) => {
-    const value = oneOf<'supine' | 'mobile'>(['supine', 'mobile'])(position);
+    const value = oneOf(VALUES.posture.position)(position);
     return value === null ? null : { kind: 'posture', position: value };
   },
   decelerations: ({ type }) => {
-    const value = oneOf(DECELERATION_TYPES)(type);
+    const value = oneOf(VALUES.decelerations.type)(type);
     return value === null ? null : { kind: 'decelerations', type: value };
   },
   'fetal-position': ({ position }) => {
-    const value = oneOf(FETAL_POSITIONS)(position);
+    const value = oneOf(VALUES['fetal-position'].position)(position);
     return value === null ? null : { kind: 'fetal-position', position: value };
   },
   caput: ({ grade }) => {
-    const value = integer<0 | 1 | 2 | 3>(0, 3)(grade);
+    const value = number<CaputGrade>(VALUES.caput.grade)(grade);
     return value === null ? null : { kind: 'caput', grade: value };
   },
 };

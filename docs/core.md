@@ -85,6 +85,23 @@ or `caput`) but raises no findings for them.
 Each issue has the reading's position in your input (`index`) and its `id` if you gave one. The
 order of the input never changes the result.
 
+### Accepted values
+
+`READING_VALUES` holds what every field of every kind accepts, and is what `normalizeReadings`
+checks against. Use it to build forms and to validate input without copying the limits.
+
+```ts
+import { READING_VALUES } from '@hisprwanda/who-labour/core';
+
+READING_VALUES.cervix.dilatationCm; // { type: 'number', min: 0, max: 10, integer: false }
+READING_VALUES.posture.position; // { type: 'code', values: ['supine', 'mobile'] }
+READING_VALUES.urine.protein.codes; // ['trace'], accepted besides the grades 0 to 4
+```
+
+A spec is a `number`, a `code` or `text` (any text that is not blank). It describes one field;
+rules between fields still apply, such as systolic above diastolic. These are limits of what can be
+charted, not alert values.
+
 ## Classifiers
 
 Each classifier takes one value and its limits, and returns an `Assessment` (`{ code, severity }`)
@@ -160,6 +177,8 @@ to March.
 
 ## Exports
 
+Values: `READING_VALUES`.
+
 Functions: `normalizeReadings`, `parseInstant`, `toIsoString`, `hoursBetween`, `MS_PER_HOUR`,
 `MS_PER_MINUTE`, and every classifier in the table above.
 
@@ -170,6 +189,8 @@ Types:
 - Values: `AmnioticFluid`, `MeconiumGrade`, `MouldingGrade`, `CaputGrade`, `DecelerationType`,
   `FetalPosition`, `FifthsPalpable`, `DipstickGrade`, `ProteinResult`, `SupportiveCareAnswer`,
   `Posture`.
+- Accepted values: `ReadingValues`, `ReadingValueSpec`, `NumberValueSpec`, `CodeValueSpec`,
+  `TextValueSpec`.
 - Results: `Assessment`, `Finding`, `FindingCode`, `Severity`, `ReadingIssue`, `ReadingIssueCode`,
   `NormalizeOptions`, `NormalizedReadings`, `ScheduledCheck`.
 - Limits: `FetalHeartRateLimits`, `AmnioticFluidLimits`, `MouldingLimits`, `CaputLimits`,
